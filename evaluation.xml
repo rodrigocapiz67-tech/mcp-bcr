@@ -1,0 +1,42 @@
+<evaluation>
+  <qa_pair>
+    <question>Store a context value with key "user preferences" containing theme "dark" and language "es". Then retrieve it. What is the theme value?</question>
+    <answer>dark</answer>
+  </qa_pair>
+  <qa_pair>
+    <question>Create an episodic memory with content "User asked about weather in Madrid" tagged with "weather" and "madrid". Then search for memories containing "weather". How many results are returned?</question>
+    <answer>1</answer>
+  </qa_pair>
+  <qa_pair>
+    <question>Add a node of type "person" with name "Alice" to the knowledge graph. Add another node of type "person" with name "Bob". Create an edge with relation "knows" between them. How many edges does Alice have?</question>
+    <answer>1</answer>
+  </qa_pair>
+  <qa_pair>
+    <question>Store three memories: "Python is a programming language", "JavaScript is used for web development", "Rust is a systems language". Search for "programming". Which memory has the highest relevance score?</question>
+    <answer>Python is a programming language</answer>
+  </qa_pair>
+  <qa_pair>
+    <question>Create a knowledge graph with nodes: "Project A" (type: project), "Task 1" (type: task), "Task 2" (type: task). Add edges: "Project A" --contains--> "Task 1" and "Project A" --contains--> "Task 2". What is the subgraph depth 1 around "Project A"?</question>
+    <answer>{"nodes":[{"id":"...","type":"project","properties":{"name":"Project A"}},{"id":"...","type":"task","properties":{"name":"Task 1"}},{"id":"...","type":"task","properties":{"name":"Task 2"}}],"edges":[{"id":"...","source":"...","target":"...","relation":"contains"},{"id":"...","source":"...","target":"...","relation":"contains"}]}</answer>
+  </qa_pair>
+  <qa_pair>
+    <question>Store context "api_endpoint" with value "https://api.example.com/v1". List all contexts containing "api". How many contexts are returned?</question>
+    <answer>1</answer>
+  </qa_pair>
+  <qa_pair>
+    <question>Add a semantic memory "The capital of France is Paris" and an episodic memory "User visited Paris last summer". Search for "Paris". How many memories are found?</question>
+    <answer>2</answer>
+  </qa_pair>
+  <qa_pair>
+    <question>Create nodes: "Concept A", "Concept B", "Concept C". Create edges: A --related_to--> B, B --related_to--> C. Find path from A to C. How many nodes are in the path?</question>
+    <answer>3</answer>
+  </qa_pair>
+  <qa_pair>
+    <question>Store procedural memory "To deploy: 1) Run tests, 2) Build, 3) Push to main". Find memories by tag "procedural". What is the content of the first result?</question>
+    <answer>To deploy: 1) Run tests, 2) Build, 3) Push to main</answer>
+  </qa_pair>
+  <qa_pair>
+    <question>Add vector content "Machine learning is a subset of AI" and "Deep learning uses neural networks". Calculate similarity between "AI" and "machine learning". What is the Jaccard index?</question>
+    <answer>0</answer>
+  </qa_pair>
+</evaluation>
