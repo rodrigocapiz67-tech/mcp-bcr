@@ -15,11 +15,10 @@ export function registerBCRPTools(server: McpServer, db: DatabaseManager): void 
     },
     async ({ codes, startDate, endDate, format }) => {
       try {
-        const data = await bcrpClient.getSeries(codes, {
-          startDate,
-          endDate,
-          format: format || 'json'
-        });
+        const options = { startDate, endDate, format: format || 'json' as const };
+        const data = codes.includes('-')
+          ? await bcrpClient.getSeries(codes, options)
+          : await bcrpClient.getSeriesCached(codes, options, db);
         
         // Almacenar en contexto para referencia futura
         db.setContext(`bcrp.cache.${codes}`, JSON.stringify(data), {
@@ -54,8 +53,8 @@ export function registerBCRPTools(server: McpServer, db: DatabaseManager): void 
     },
     async ({ startDate, endDate }) => {
       try {
-        const data = await bcrpClient.getTipoCambio(startDate, endDate);
-        
+        const data = await bcrpClient.getSeriesCached(BCRP_SERIES.TC_PROMEDIO, { startDate, endDate }, db);
+
         // Guardar en memoria
         const lastPeriods = data.periods.slice(-3);
         db.addMemory(
@@ -91,8 +90,8 @@ export function registerBCRPTools(server: McpServer, db: DatabaseManager): void 
     },
     async ({ startDate, endDate }) => {
       try {
-        const data = await bcrpClient.getInflacion(startDate, endDate);
-        
+        const data = await bcrpClient.getSeriesCached(BCRP_SERIES.IPC_ANUAL, { startDate, endDate }, db);
+
         db.addMemory(
           `Inflación consultada: ${JSON.stringify(data.periods.slice(-3))}`,
           'episodic',
@@ -126,8 +125,8 @@ export function registerBCRPTools(server: McpServer, db: DatabaseManager): void 
     },
     async ({ startDate, endDate }) => {
       try {
-        const data = await bcrpClient.getPBI(startDate, endDate);
-        
+        const data = await bcrpClient.getSeriesCached(BCRP_SERIES.PBI_TRIMESTRAL, { startDate, endDate }, db);
+
         db.addMemory(
           `PIB consultado: ${JSON.stringify(data.periods.slice(-3))}`,
           'episodic',
@@ -161,8 +160,8 @@ export function registerBCRPTools(server: McpServer, db: DatabaseManager): void 
     },
     async ({ startDate, endDate }) => {
       try {
-        const data = await bcrpClient.getTasasInteres(startDate, endDate);
-        
+        const data = await bcrpClient.getSeriesCached(BCRP_SERIES.TASAS_CORTO_PLAZO, { startDate, endDate }, db);
+
         db.addMemory(
           `Tasas de interés consultadas: ${JSON.stringify(data.periods.slice(-3))}`,
           'episodic',
@@ -196,8 +195,8 @@ export function registerBCRPTools(server: McpServer, db: DatabaseManager): void 
     },
     async ({ startDate, endDate }) => {
       try {
-        const data = await bcrpClient.getReservas(startDate, endDate);
-        
+        const data = await bcrpClient.getSeriesCached(BCRP_SERIES.RESERVAS, { startDate, endDate }, db);
+
         db.addMemory(
           `Reservas internacionales consultadas: ${JSON.stringify(data.periods.slice(-3))}`,
           'episodic',
@@ -256,9 +255,43 @@ export function registerBCRPTools(server: McpServer, db: DatabaseManager): void 
       return {
         content: [{
           type: 'text',
-          text: `Series predefinidas del BCRP:\n\n${seriesList.map(s => 
+          text: `Series predefinidas del BCRP:\n\n${seriesList.map(s =>
             `- ${s.code}: ${s.description}`
           ).join('\n')}\n\nCódigos adicionales disponibles en: https://estadisticas.bcrp.gob.pe/estadisticas/series/`
+        }]
+      };
+    }
+  );
+
+  server.tool(
+    'bcrp_historial',
+    'Obtener el historial completo cacheado localmente de una serie BCRP, sin llamar a la red',
+    {
+      code: z.string().describe('Código de serie BCRP (ej: PD04645PD)')
+    },
+    async ({ code }) => {
+      const meta = db.getSeriesMeta(code);
+      const observations = db.getObservations(code);
+
+      if (!meta || observations.length === 0) {
+        return {
+          content: [{
+            type: 'text',
+            text: `No hay datos cacheados para la serie ${code}. Consulta primero con bcrp_get_series u otra herramienta BCRP para poblar el caché.`
+          }]
+        };
+      }
+
+      return {
+        content: [{
+          type: 'text',
+          text: JSON.stringify({
+            code,
+            title: meta.title,
+            lastPeriod: meta.lastPeriod,
+            fetchedAt: new Date(meta.fetchedAt).toISOString(),
+            observations
+          }, null, 2)
         }]
       };
     }

@@ -4,6 +4,8 @@
  * API: https://estadisticas.bcrp.gob.pe/estadisticas/series/api/
  */
 
+import type { DatabaseManager } from '../db/manager.js';
+
 export interface BCRPSeries {
   config: {
     title: string;
@@ -149,6 +151,44 @@ export class BCRPClient {
    */
   async getReservas(startDate?: string, endDate?: string): Promise<BCRPSeries> {
     return this.getSeries(BCRP_SERIES.RESERVAS, { startDate, endDate });
+  }
+
+  /**
+   * Consultar una serie usando caché local en SQLite.
+   * Solo cachea series individuales (sin "-"). Si se piden fechas específicas,
+   * siempre consulta la API en vivo (para no arriesgar recortar el rango pedido)
+   * pero de todos modos actualiza el caché con lo recibido.
+   */
+  async getSeriesCached(
+    code: string,
+    options: BCRPOptions,
+    db: DatabaseManager,
+    ttlMs: number = 6 * 60 * 60 * 1000
+  ): Promise<BCRPSeries> {
+    const isSingleSeries = !code.includes('-');
+    const wantsLatest = !options.startDate && !options.endDate;
+
+    if (isSingleSeries && wantsLatest) {
+      const meta = db.getSeriesMeta(code);
+      if (meta && Date.now() - meta.fetchedAt < ttlMs) {
+        const observations = db.getObservations(code);
+        if (observations.length > 0) {
+          return {
+            config: { title: meta.title, series: [{ name: code, dec: '' }] },
+            periods: observations.map((o) => ({ name: o.period, values: [o.value === null ? 'n.d.' : String(o.value)] }))
+          };
+        }
+      }
+    }
+
+    const data = await this.getSeries(code, options);
+
+    if (isSingleSeries && data.periods.length > 0) {
+      const title = data.config?.title || code;
+      db.upsertSeriesObservations(code, title, data.periods.map((p) => ({ period: p.name, value: p.values[0] })));
+    }
+
+    return data;
   }
 
   /**

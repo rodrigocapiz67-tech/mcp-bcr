@@ -12,7 +12,7 @@ export function registerMemoryTools(server: McpServer, memory: MemoryStore): voi
       tags: z.array(z.string()).optional().describe('Tags for categorization')
     },
     async ({ content, type, tags }) => {
-      const id = memory.store(content, type, tags || []);
+      const id = await memory.store(content, type, tags || []);
       return {
         content: [{
           type: 'text',
@@ -30,7 +30,7 @@ export function registerMemoryTools(server: McpServer, memory: MemoryStore): voi
       limit: z.number().optional().describe('Maximum number of results')
     },
     async ({ query, limit }) => {
-      const memories = memory.recall(query, limit || 10);
+      const memories = await memory.recall(query, limit || 10);
       return {
         content: [{
           type: 'text',
@@ -96,7 +96,7 @@ export function registerMemoryTools(server: McpServer, memory: MemoryStore): voi
       limit: z.number().optional().describe('Maximum number of results')
     },
     async ({ content, limit }) => {
-      const memories = memory.findSimilar(content, limit || 5);
+      const memories = await memory.findSimilar(content, limit || 5);
       return {
         content: [{
           type: 'text',

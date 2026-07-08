@@ -75,15 +75,11 @@ export class KnowledgeGraph {
   }
 
   findByType(type: string): GraphNode[] {
-    const nodes = this.db.searchMemory(type, 1000);
-    return nodes
-      .map(n => this.db.getNode(n.id))
-      .filter((n): n is GraphNode => n !== null && n.type === type);
+    return this.db.findNodesByType(type);
   }
 
   findByRelation(relation: string): GraphEdge[] {
-    const edges = this.db.getEdges('', 'both');
-    return edges.filter(e => e.relation === relation);
+    return this.db.findEdgesByRelation(relation);
   }
 
   getSubgraph(nodeId: string, depth: number = 2): { nodes: GraphNode[]; edges: GraphEdge[] } {
@@ -99,14 +95,6 @@ export class KnowledgeGraph {
   }
 
   removeNode(id: string): boolean {
-    const node = this.db.getNode(id);
-    if (!node) return false;
-    
-    const edges = this.db.getEdges(id, 'both');
-    for (const edge of edges) {
-      this.db.deleteContext(edge.id);
-    }
-    
-    return this.db.deleteContext(id);
+    return this.db.deleteNode(id);
   }
 }
